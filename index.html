@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>여행 경비 계산기 — 도시·인원·박수로 예상 경비 계산 | 떠날돈</title>
+<meta name="description" content="도쿄·오사카·다낭·방콕 등 20개 도시, 인원과 박수를 넣으면 항공·숙박·식비·교통·입장료·통신·보험을 항목별로 계산합니다. 평균값을 지어내지 않고 내가 넣은 금액으로만 계산합니다.">
+<link rel="canonical" href="https://dsmsa1747-sketch.github.io/tteonaldon/">
+<meta property="og:url" content="https://dsmsa1747-sketch.github.io/tteonaldon/">
+<meta property="og:title" content="여행 경비 계산기 — 떠날돈">
+<meta property="og:description" content="내가 넣은 금액으로만 계산하는 여행 예산표. 항목별 소계·1인당 금액·여유 폭까지.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/style.css">
+<style>.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}</style>
+<!-- 광고: 다른 사이트 심사 중이라 이 앱에서는 켜지 않는다. 자리만 둔다.
+     <ins class="adsbygoogle adslot"></ins> -->
+</head>
+<body>
+<header class="topbar">
+  <div class="in">
+    <div class="wordmark">떠날<span>돈</span></div>
+    <div class="tagline">여행 경비 계산기</div>
+    <nav>
+      <a href="#links-panel">예약 검색</a>
+      <a href="#check">준비물</a>
+      <a href="about/">설명</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <p class="notice">
+    <b>지어낸 평균값은 쓰지 않습니다.</b> 이 계산기는 <b>내가 넣은 금액</b>만 가지고 계산합니다.
+    항공·숙박 시세는 아래 「예약 검색」 버튼으로 실제 가격을 확인한 뒤 그 숫자를 넣어 주세요.
+    결과는 예상치이며 실제와 다를 수 있습니다. 입력값은 서버로 보내지 않고 이 브라우저에만 저장됩니다.
+  </p>
+
+  <form id="form" autocomplete="off" onsubmit="return false">
+    <div class="conds">
+      <div class="f f--city">
+        <label for="city">도시</label>
+        <select id="city"></select>
+      </div>
+      <div class="f f--num">
+        <label for="people">인원</label>
+        <input id="people" type="number" min="1" max="20" step="1" inputmode="numeric">
+      </div>
+      <div class="f f--num">
+        <label for="nights">박수</label>
+        <input id="nights" type="number" min="0" max="60" step="1" inputmode="numeric">
+      </div>
+      <div class="f f--num">
+        <label for="rooms">객실수</label>
+        <input id="rooms" type="number" min="1" max="20" step="1" inputmode="numeric">
+      </div>
+      <div class="f f--date">
+        <label for="checkIn">출발일</label>
+        <input id="checkIn" type="date">
+      </div>
+      <div class="f">
+        <label for="styles">여행 스타일 <span class="sr-only">(내가 고르는 여유 폭)</span></label>
+        <div class="styles" id="styles"></div>
+      </div>
+    </div>
+    <p class="notice" id="err" hidden role="alert"></p>
+
+    <div class="cols">
+      <div>
+        <section class="panel">
+          <h2>항목별 단가</h2>
+          <p class="sub">칸은 비워 둬도 됩니다. 비운 항목은 0원으로 계산하고 아래에 따로 알려 줍니다.</p>
+          <table class="cost">
+            <thead>
+              <tr><th scope="col">항목</th><th scope="col">단위</th><th scope="col">금액(원)</th><th scope="col">소계</th></tr>
+            </thead>
+            <tbody id="costBody"></tbody>
+          </table>
+          <p class="notice" id="missing" hidden></p>
+        </section>
+
+        <section class="panel" id="links-panel">
+          <!-- id="links" 는 아래 렌더 대상 div 하나만 쓴다. 제목에도 같은 id 를 주면
+               app.js 의 querySelector('#links') 가 제목을 집어 버튼이 제목 안에 그려진다. -->
+          <h2>예약 검색</h2>
+          <p class="sub">지금 넣은 도시·날짜·인원이 검색창에 자동으로 채워집니다. 거기서 본 실제 가격을 위 표에 적어 주세요.</p>
+          <div id="links"></div>
+        </section>
+
+        <section class="panel">
+          <h2 id="check">준비물 체크리스트</h2>
+          <p class="sub" id="chkNote"></p>
+          <ul class="check" id="checklist"></ul>
+          <p><button type="button" class="check-reset" id="chkReset">체크 지우기</button></p>
+        </section>
+      </div>
+
+      <aside>
+        <section class="panel result">
+          <h2>예상 경비</h2>
+          <p class="sub" id="tripShape"></p>
+          <div class="total-range" id="totalRange" aria-live="polite">-</div>
+          <div class="total-mid" id="totalMid"></div>
+          <div class="kv" style="margin-top:10px"><span>1인당</span><b id="perPerson">-</b></div>
+          <p class="asof" id="asof"></p>
+        </section>
+
+        <section class="panel">
+          <h2>환율 메모</h2>
+          <p class="fxline" id="fx">불러오는 중…</p>
+          <p class="sub" style="margin:10px 0 4px">내 메모 (이 브라우저에만 저장)</p>
+          <label class="sr-only" for="memo">환율·예산 메모</label>
+          <textarea class="memo" id="memo" placeholder="예: 공항 환전 수수료, 카드 해외 수수료, 숙소 보증금"></textarea>
+        </section>
+      </aside>
+    </div>
+  </form>
+</main>
+
+<footer>
+  <div class="in">
+    <p>떠날돈 — 여행 경비 계산기. 가격·예약 조건은 각 예약 사이트에서 결정됩니다. 이 사이트는 예약을 중개하지 않습니다.</p>
+    <p><a href="about/">사이트 설명</a><a href="#links-panel">예약 검색</a></p>
+    <p>개인정보를 수집하지 않습니다. 입력한 금액·메모·체크 표시는 이 브라우저(localStorage)에만 저장되고 서버로 전송되지 않습니다.</p>
+  </div>
+</footer>
+
+<script type="module" src="assets/app.js"></script>
+</body>
+</html>

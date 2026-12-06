@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사이트 설명 — 떠날돈 여행 경비 계산기</title>
+<meta name="description" content="떠날돈은 이용자가 넣은 금액만으로 여행 경비를 계산합니다. 평균값을 지어내지 않고, 제휴 링크 여부를 사실대로 표시합니다.">
+<link rel="canonical" href="https://dsmsa1747-sketch.github.io/tteonaldon/about/">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar"><div class="in">
+  <div class="wordmark">떠날<span>돈</span></div><div class="tagline">여행 경비 계산기</div>
+  <nav><a href="../">계산기</a></nav>
+</div></header>
+<main><article class="prose">
+  <h1>이 사이트가 하는 일과 하지 않는 일</h1>
+  <h2>하는 일</h2>
+  <ul>
+    <li>도시·인원·박수·출발일을 받아 항목별 수량을 계산하고, 이용자가 넣은 단가를 곱해 합계와 1인당 금액을 보여 줍니다.</li>
+    <li>예약 사이트의 일반 검색 화면으로 도시·날짜·인원을 채워 보내 줍니다.</li>
+    <li>환율은 키 없이 공개된 무료 엔드포인트에서 받아 오고, 갱신 시각과 출처를 함께 표시합니다.</li>
+  </ul>
+  <h2>하지 않는 일</h2>
+  <ul>
+    <li><b>평균 경비를 지어내지 않습니다.</b> 출처를 댈 수 없는 금액은 화면에 쓰지 않고 입력 칸으로 둡니다.</li>
+    <li>예약을 중개하지 않습니다. 결제·취소·환불은 각 예약 사이트의 조건을 따릅니다.</li>
+    <li>개인정보를 수집하지 않습니다. 입력한 금액·메모·체크 표시는 브라우저(localStorage)에만 저장되며 서버로 전송되지 않습니다. 회원가입도 없습니다.</li>
+  </ul>
+  <h2>제휴 링크</h2>
+  <p id="aff-state">확인 중…</p>
+  <p>제휴가 켜진 링크에는 「제휴」 표시가 붙고 <code>rel="sponsored nofollow"</code>가 적용됩니다.
+     제휴 여부는 보여 주는 가격에 영향을 주지 않습니다.</p>
+</article></main>
+<footer><div class="in"><p><a href="../">계산기로</a></p></div></footer>
+<script type="module">
+  import { AFFILIATE, DISCLOSURE, anyAffiliateOn } from '../config.js';
+  document.getElementById('aff-state').textContent = anyAffiliateOn(AFFILIATE) ? DISCLOSURE.disclosure : DISCLOSURE.pending;
+</script>
+</body>
+</html>
