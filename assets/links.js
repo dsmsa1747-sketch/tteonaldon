@@ -32,6 +32,15 @@ export function linkprice(targetUrl, merchantKey, cfg = AFFILIATE) {
   return `${lp.base}?${q}`;
 }
 
+/** 익스피디아 딥링크. tpid 가 비어 있으면(=Creator Hub 링크 빌더에서 아직 안 만듦) 원본 그대로. */
+export function expedia(targetUrl, cfg = AFFILIATE) {
+  const e = cfg.expedia;
+  if (!e?.enabled || !e.tpid) return targetUrl;
+  const sep = targetUrl.includes('?') ? '&' : '?';
+  const ref = e.clickref ? `&clickref=${encodeURIComponent(e.clickref)}` : '';
+  return `${targetUrl}${sep}tpid=${encodeURIComponent(e.tpid)}${ref}`;
+}
+
 /**
  * @param {{searchText:string, ko:string, airport:string}} city
  * @param {{checkIn:string, nights:number, people:number, rooms:number}} trip
@@ -87,6 +96,15 @@ export function buildLinks(city, trip, cfg = AFFILIATE) {
     null,
     'CJ 네트워크 승인 후 제휴 적용',
   );
+
+  // 익스피디아 — Travel Creator Program 가입은 했지만 Creator Hub 링크 빌더에서 만든 링크가
+  // 아직 없다. tpid 가 비어 있는 동안에는 제휴 파라미터 없는 일반 검색 링크로 나간다.
+  const expBase = `https://www.expedia.co.kr/Hotel-Search?destination=${q(city.searchText)}&startDate=${checkIn}&endDate=${checkOut}&adults=${people}&rooms=${rooms}`;
+  const expUrl = expedia(expBase, cfg);
+  out.push({
+    group: '숙소', name: '익스피디아', url: expUrl, affiliate: expUrl !== expBase,
+    note: expUrl !== expBase ? undefined : '링크 빌더에서 만든 링크가 들어오면 켠다',
+  });
 
   // 투어·입장권
   push('투어·입장권', '마이리얼트립', `https://www.myrealtrip.com/search?q=${q(city.ko)}`, 'myrealtrip');

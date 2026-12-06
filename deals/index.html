@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이달의 공식 할인 — 제휴사 공식 페이지에서 확인한 것만 | 떠날돈</title>
+<meta name="description" content="아고다·마이리얼트립·익스피디아가 공식 페이지에 올린 프로모션만 모읍니다. 출처 불명 할인코드는 싣지 않고, 만료된 항목은 자동으로 숨깁니다.">
+<link rel="canonical" href="https://dsmsa1747-sketch.github.io/tteonaldon/deals/">
+<meta property="og:title" content="이달의 공식 할인 — 떠날돈">
+<meta property="og:description" content="제휴사 공식 페이지에 실린 프로모션만. 만료일 표기.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar"><div class="in">
+  <div class="wordmark">떠날<span>돈</span></div><div class="tagline">여행 경비 계산기</div>
+  <nav><a href="../">계산기</a><a href="../about/">설명</a></nav>
+</div></header>
+
+<main><article class="prose">
+  <h1>이달의 공식 할인</h1>
+  <p class="lead">제휴사가 <b>자기 공식 페이지에 올린</b> 프로모션만 싣습니다.
+     코드·조건·만료일·공식 주소를 같이 적고, <b>만료일이 지나면 자동으로 사라집니다.</b></p>
+  <p class="disclosure">이 페이지의 일부 링크는 제휴 링크이며, 예약 시 운영자가 수수료를 받을 수 있습니다. 가격은 예약 사이트에서 결정되며 제휴 여부와 무관합니다.</p>
+  <p class="notice"><b>지금 확인된 공식 할인이 없습니다.</b>
+     제휴사가 자기 공식 페이지에 올린 프로모션만 여기에 싣습니다.
+     출처를 댈 수 없는 코드는 올리지 않습니다. 확인 시도 기록은 아래에 있습니다.</p>
+
+  <h2>확인 기록 (2026-12-06)</h2>
+  <ul>
+      <li><b>마이리얼트립</b> — 확인 못 함: 프로모션 목록이 자바스크립트로 그려져 정적 본문에 내용이 없다. 또한 이 사이트 하단 고지에 스크래핑을 금지한다고 적혀 있어 더 긁지 않았다. <span class="sub">(확인일 2026-12-06)</span></li>
+      <li><b>아고다</b> — 확인 못 함: 오류 페이지로 넘어간다(errorpage.html). <span class="sub">(확인일 2026-12-06)</span></li>
+      <li><b>익스피디아</b> — 확인 못 함: HTTP 429(요청 제한)로 막힌다. <span class="sub">(확인일 2026-12-06)</span></li>
+  </ul>
+
+  <h2>이 페이지의 원칙</h2>
+  <ul>
+    <li>코드를 지어내지 않습니다. 커뮤니티·블로그에 떠도는 출처 불명 코드를 옮기지 않습니다.</li>
+    <li>「최저가」·「무조건」·「보장」 같은 말을 쓰지 않습니다.</li>
+    <li>할인 적용 여부와 최종 가격은 예약 사이트에서 결정됩니다.</li>
+  </ul>
+</article></main>
+
+<footer><div class="in">
+  <p>일부 링크는 제휴 링크이며 예약 시 운영자가 수수료를 받을 수 있습니다.</p>
+  <p><a href="../">계산기</a><a href="../about/">사이트 설명</a></p>
+</div></footer>
+<script>
+/* 빌드 뒤 날짜가 지나도 만료 항목이 남지 않게 화면에서 한 번 더 지운다. */
+(function () {
+  var t = new Date().toISOString().slice(0, 10);
+  document.querySelectorAll('tr[data-expires]').forEach(function (tr) {
+    if (tr.dataset.expires < t) tr.remove();
+  });
+  var tb = document.querySelector('table.deals tbody');
+  if (tb && !tb.children.length) document.querySelector('table.deals').remove();
+})();
+</script>
+</body>
+</html>

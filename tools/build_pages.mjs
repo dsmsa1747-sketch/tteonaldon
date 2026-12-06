@@ -7,6 +7,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ITEMS } from '../assets/calc.js';
+import { AFFILIATE, DISCLOSURE, anyAffiliateOn } from '../config.js';
+
+// 새 페이지는 고지를 본문 첫 부분에도 정적으로 박는다(JS 없이도 보이게).
+const DISCLOSURE_TOP = anyAffiliateOn(AFFILIATE) ? DISCLOSURE.disclosure : DISCLOSURE.pending;
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // 배포 도메인. 자체 도메인이 생기면 SITE_URL 환경변수로 덮어쓴다.
@@ -148,8 +152,146 @@ function aboutPage() {
 `;
 }
 
-function sitemap(slugs) {
-  const urls = ['', 'about/', ...slugs.map((s) => s + '/')];
+/* ── 「꼭 갈 곳」 페이지 — 영상 한 편과 1:1. 금액·운영시간은 한 줄도 쓰지 않는다. ───── */
+function spotsPage(set, city) {
+  const url = `${SITE}/spots/${set.id}/`;
+  const rows = set.spots.map((s) => `      <li>
+        <b>${esc(s.ko)}</b> <span class="sub">${esc(s.en)}</span>
+        <div>${esc(s.line)}</div>
+        <div class="sub">입장료·운영시간은 공식 사이트에서 확인하세요 —
+          <a href="${esc(s.official)}" target="_blank" rel="nofollow noopener">공식 사이트</a>${
+            s.officialNote ? ` (${esc(s.officialNote)})` : ''
+          } · 링크 확인일 ${esc(s.officialCheckedAt)}</div>
+      </li>`).join('\n');
+
+  return `<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(set.title)} — 공식 사이트 링크와 예약 검색 | 떠날돈</title>
+<meta name="description" content="${esc(set.title)}. ${esc(set.lead)}">
+<link rel="canonical" href="${url}">
+<meta property="og:title" content="${esc(set.title)}">
+<meta property="og:description" content="${esc(set.lead)}">
+<meta property="og:type" content="article">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<header class="topbar"><div class="in">
+  <div class="wordmark">떠날<span>돈</span></div><div class="tagline">여행 경비 계산기</div>
+  <nav><a href="../../">계산기</a><a href="../../deals/">이달의 공식 할인</a><a href="../../about/">설명</a></nav>
+</div></header>
+
+<main><article class="prose">
+  <h1>${esc(set.title)}</h1>
+  <p class="lead">${esc(set.lead)}</p>
+  <p class="disclosure">${DISCLOSURE_TOP}</p>
+  <p class="notice"><b>이 페이지에는 입장료·운영시간 숫자가 없습니다.</b>
+     바뀌는 값이라 공식 사이트에서 확인한 값만 쓰기로 했고, 아직 확인하지 않았습니다.
+     각 장소의 「공식 사이트」 링크로 바로 확인하세요.</p>
+
+  <h2>가는 곳 ${set.spots.length}곳</h2>
+  <ul class="spots">
+${rows}
+  </ul>
+
+  <h2>${esc(set.ko)} 예약 검색</h2>
+  <p class="sub">${esc(set.ko)} · 2명 · ${NIGHTS}박 · 출발일은 오늘부터 30일 뒤로 채워 둡니다.</p>
+  <div id="links" data-ko="${esc(city.ko)}" data-search="${esc(city.searchText)}" data-airport="${esc(city.airport)}" data-nights="${NIGHTS}"></div>
+
+  <h2>경비 계산</h2>
+  <p><a class="btn" href="../../?city=${city.id}&amp;nights=${NIGHTS}">${esc(city.ko)} ${NIGHTS}박${NIGHTS + 1}일 경비 계산하기</a></p>
+</article></main>
+
+<footer><div class="in">
+  <p>일부 링크는 제휴 링크이며 예약 시 운영자가 수수료를 받을 수 있습니다. 가격·예약 조건은 각 예약 사이트에서 결정됩니다.</p>
+  <p><a href="../../">계산기</a><a href="../../deals/">이달의 공식 할인</a><a href="../../about/">사이트 설명</a></p>
+</div></footer>
+<script type="module" src="../../assets/citypage.js"></script>
+</body>
+</html>
+`;
+}
+
+/* ── 「이달의 공식 할인」 — 만료일이 지난 항목은 빌드 때와 화면에서 두 번 걸러 숨긴다. ─── */
+function dealsPage(deals) {
+  const today = new Date().toISOString().slice(0, 10);
+  const live = (deals.deals || []).filter((d) => d.expires && d.expires >= today);
+  const log = (deals.checkLog || []).map((c) => `      <li><b>${esc(c.merchant)}</b> — ${esc(c.result)}: ${esc(c.reason)} <span class="sub">(확인일 ${esc(c.checkedAt)})</span></li>`).join('\n');
+  const rows = live.map((d) => `      <tr data-expires="${esc(d.expires)}">
+        <td>${esc(d.merchant)}</td><td>${esc(d.title)}</td>
+        <td>${d.code ? `<code>${esc(d.code)}</code>` : '코드 없음'}</td>
+        <td>${esc(d.conditions || '')}</td><td>${esc(d.expires)}</td>
+        <td><a href="${esc(d.officialUrl)}" target="_blank" rel="nofollow noopener">공식 페이지</a></td>
+      </tr>`).join('\n');
+
+  const empty = `<p class="notice"><b>지금 확인된 공식 할인이 없습니다.</b>
+     제휴사가 자기 공식 페이지에 올린 프로모션만 여기에 싣습니다.
+     출처를 댈 수 없는 코드는 올리지 않습니다. 확인 시도 기록은 아래에 있습니다.</p>`;
+
+  return `<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이달의 공식 할인 — 제휴사 공식 페이지에서 확인한 것만 | 떠날돈</title>
+<meta name="description" content="아고다·마이리얼트립·익스피디아가 공식 페이지에 올린 프로모션만 모읍니다. 출처 불명 할인코드는 싣지 않고, 만료된 항목은 자동으로 숨깁니다.">
+<link rel="canonical" href="${SITE}/deals/">
+<meta property="og:title" content="이달의 공식 할인 — 떠날돈">
+<meta property="og:description" content="제휴사 공식 페이지에 실린 프로모션만. 만료일 표기.">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="topbar"><div class="in">
+  <div class="wordmark">떠날<span>돈</span></div><div class="tagline">여행 경비 계산기</div>
+  <nav><a href="../">계산기</a><a href="../about/">설명</a></nav>
+</div></header>
+
+<main><article class="prose">
+  <h1>이달의 공식 할인</h1>
+  <p class="lead">제휴사가 <b>자기 공식 페이지에 올린</b> 프로모션만 싣습니다.
+     코드·조건·만료일·공식 주소를 같이 적고, <b>만료일이 지나면 자동으로 사라집니다.</b></p>
+  <p class="disclosure">${DISCLOSURE_TOP}</p>
+  ${live.length ? `<table class="deals"><thead><tr><th>제휴사</th><th>내용</th><th>코드</th><th>조건</th><th>만료</th><th>출처</th></tr></thead><tbody>
+${rows}
+  </tbody></table>` : empty}
+
+  <h2>확인 기록 (${esc(deals.checkedAt)})</h2>
+  <ul>
+${log || '      <li>기록 없음</li>'}
+  </ul>
+
+  <h2>이 페이지의 원칙</h2>
+  <ul>
+    <li>코드를 지어내지 않습니다. 커뮤니티·블로그에 떠도는 출처 불명 코드를 옮기지 않습니다.</li>
+    <li>「최저가」·「무조건」·「보장」 같은 말을 쓰지 않습니다.</li>
+    <li>할인 적용 여부와 최종 가격은 예약 사이트에서 결정됩니다.</li>
+  </ul>
+</article></main>
+
+<footer><div class="in">
+  <p>일부 링크는 제휴 링크이며 예약 시 운영자가 수수료를 받을 수 있습니다.</p>
+  <p><a href="../">계산기</a><a href="../about/">사이트 설명</a></p>
+</div></footer>
+<script>
+/* 빌드 뒤 날짜가 지나도 만료 항목이 남지 않게 화면에서 한 번 더 지운다. */
+(function () {
+  var t = new Date().toISOString().slice(0, 10);
+  document.querySelectorAll('tr[data-expires]').forEach(function (tr) {
+    if (tr.dataset.expires < t) tr.remove();
+  });
+  var tb = document.querySelector('table.deals tbody');
+  if (tb && !tb.children.length) document.querySelector('table.deals').remove();
+})();
+</script>
+</body>
+</html>
+`;
+}
+
+function sitemap(slugs, extra = []) {
+  const urls = ['', 'about/', ...extra, ...slugs.map((s) => s + '/')];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${SITE}/${u}</loc></url>`).join('\n')}
@@ -157,10 +299,21 @@ ${urls.map((u) => `  <url><loc>${SITE}/${u}</loc></url>`).join('\n')}
 `;
 }
 
+const spots = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/spots.json'), 'utf8'));
+const deals = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/deals.json'), 'utf8'));
+const extraUrls = ['deals/', ...spots.sets.map((s) => `spots/${s.id}/`)];
+
 const slugs = cities.map((c) => slug(c, NIGHTS));
 if (check) {
-  const missing = slugs.filter((s) => !fs.existsSync(path.join(ROOT, s, 'index.html')));
-  console.log(`도시 ${cities.length}개 / 생성됨 ${slugs.length - missing.length} / 없음 ${missing.length}`);
+  const want = [...slugs, 'deals', ...spots.sets.map((s) => `spots/${s.id}`)];
+  const missing = want.filter((s) => !fs.existsSync(path.join(ROOT, s, 'index.html')));
+  console.log(`페이지 ${want.length}개(도시 ${cities.length} + 꼭갈곳 ${spots.sets.length} + 할인 1) / 생성됨 ${want.length - missing.length} / 없음 ${missing.length}`);
+  // 할인 데이터에 만료일 없는 항목이 섞이면 화면에 영원히 남으니 여기서 막는다.
+  const bad = (deals.deals || []).filter((d) => !d.expires || !d.officialUrl);
+  if (bad.length) {
+    console.log(`할인 항목 ${bad.length}건에 만료일 또는 공식 URL 이 없습니다.`);
+    process.exit(1);
+  }
   if (missing.length) {
     console.log('없는 페이지: ' + missing.join(', '));
     process.exit(1);
@@ -173,7 +326,18 @@ if (check) {
   }
   fs.mkdirSync(path.join(ROOT, 'about'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'about/index.html'), aboutPage(), 'utf8');
-  fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap(slugs), 'utf8');
+
+  for (const set of spots.sets) {
+    const city = cities.find((c) => c.id === set.cityId);
+    if (!city) throw new Error(`spots.json: 모르는 도시 id ${set.cityId}`);
+    const dir = path.join(ROOT, 'spots', set.id);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'index.html'), spotsPage(set, city), 'utf8');
+  }
+  fs.mkdirSync(path.join(ROOT, 'deals'), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, 'deals/index.html'), dealsPage(deals), 'utf8');
+
+  fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap(slugs, extraUrls), 'utf8');
   fs.writeFileSync(path.join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`, 'utf8');
   console.log(`도시 페이지 ${cities.length}개 + about + sitemap.xml + robots.txt 생성`);
   console.log(`SITE_URL=${SITE} (배포 도메인 정해지면 SITE_URL 환경변수로 다시 빌드)`);

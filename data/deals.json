@@ -1,0 +1,35 @@
+{
+  "_note": "제휴사가 자기 공식 페이지에 올린 프로모션만 넣는다. 코드를 지어내거나 출처 불명 코드를 옮겨 적지 않는다. 만료일이 지난 항목은 페이지에서 자동으로 숨는다.",
+  "_fields": "merchant=제휴사 / title=프로모션 이름 / code=공식 코드(없으면 빈 칸) / conditions=조건 원문 요약 / expires=YYYY-MM-DD(만료일을 모르면 넣지 않는다 — 넣지 않은 항목은 표시되지 않는다) / officialUrl=그 프로모션이 실려 있는 공식 페이지 / checkedAt=내가 그 페이지에서 눈으로 확인한 날짜",
+  "_howto": [
+    "1. 제휴사 공식 프로모션 페이지를 연다(아고다·마이리얼트립·익스피디아).",
+    "2. 코드·조건·만료일이 그 페이지에 적혀 있는 것만 적는다.",
+    "3. officialUrl 에 그 페이지 주소를, checkedAt 에 확인한 날짜를 넣는다.",
+    "4. 만료일이 없으면 넣지 않는다. 추측해서 날짜를 만들지 않는다."
+  ],
+  "checkedAt": "2026-12-06",
+  "checkLog": [
+    {
+      "merchant": "마이리얼트립",
+      "url": "https://www.myrealtrip.com/promotions",
+      "result": "확인 못 함",
+      "reason": "프로모션 목록이 자바스크립트로 그려져 정적 본문에 내용이 없다. 또한 이 사이트 하단 고지에 스크래핑을 금지한다고 적혀 있어 더 긁지 않았다.",
+      "checkedAt": "2026-12-06"
+    },
+    {
+      "merchant": "아고다",
+      "url": "https://www.agoda.com/ko-kr/deals/",
+      "result": "확인 못 함",
+      "reason": "오류 페이지로 넘어간다(errorpage.html).",
+      "checkedAt": "2026-12-06"
+    },
+    {
+      "merchant": "익스피디아",
+      "url": "https://www.expedia.co.kr/deals",
+      "result": "확인 못 함",
+      "reason": "HTTP 429(요청 제한)로 막힌다.",
+      "checkedAt": "2026-12-06"
+    }
+  ],
+  "deals": []
+}

@@ -233,3 +233,12 @@ footer a { margin-right: 12px; }
   table.cost input { width: 100%; }
   .total-range { font-size: 20px; }
 }
+
+/* 꼭 갈 곳 목록 · 이달의 공식 할인 표 (2026-12-06 추가) */
+ul.spots { list-style: none; padding: 0; }
+ul.spots > li { padding: 12px 0; border-top: 1px solid var(--line, #e6e3dc); }
+ul.spots > li:first-child { border-top: 0; }
+ul.spots b { font-size: 17px; }
+table.deals { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.deals th, table.deals td { padding: 8px 6px; border-bottom: 1px solid var(--line, #e6e3dc); text-align: left; vertical-align: top; }
+table.deals code { background: rgba(0,0,0,.05); padding: 1px 5px; border-radius: 4px; }

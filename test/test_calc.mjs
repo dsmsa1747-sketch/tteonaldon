@@ -160,9 +160,9 @@ t('T26 날짜 더하기(월 넘김)', () => {
   assert.equal(addDays('2026-02-27', 2), '2026-03-01');
 });
 
-t('T27 링크 8개 생성 · 도시·날짜·인원이 들어간다', () => {
+t('T27 링크 9개 생성 · 도시·날짜·인원이 들어간다', () => {
   const links = buildLinks(city, { checkIn: '2026-12-20', nights: 3, people: 2, rooms: 1 });
-  assert.equal(links.length, 8);
+  assert.equal(links.length, 9);   // 2026-12-06 익스피디아 자리 추가
   const agoda = targetOf(links.find((l) => l.name === '아고다').url);
   assert.ok(agoda.includes('textToSearch=Tokyo'));
   assert.ok(agoda.includes('checkIn=2026-12-20'));
@@ -187,6 +187,23 @@ t('T28 현재 설정 = 아고다·마이리얼트립만 제휴 · 매체코드 A
   assert.ok(mrt.url.startsWith('https://click.linkprice.com/click.php?m=myrealtrip&a=A100711227'));
   // 오라이몰 매체코드가 섞여 들어가지 않는다
   assert.ok(links.every((l) => !l.url.includes('A100705491')));
+});
+
+t('T28d 익스피디아 — tpid 가 비면 일반 링크, 넣으면 제휴 링크', () => {
+  const trip = { checkIn: '2026-12-20', nights: 3, people: 2, rooms: 1 };
+  const off = buildLinks(city, trip).find((l) => l.name === '익스피디아');
+  assert.equal(off.affiliate, false);
+  assert.ok(!off.url.includes('tpid='));
+  assert.equal(relFor(off), 'nofollow noopener');
+  assert.match(off.note, /링크 빌더/);
+
+  const cfg = JSON.parse(JSON.stringify(AFFILIATE));
+  cfg.expedia = { enabled: true, tpid: 'TEST123', clickref: 'tteonaldon' };
+  const on = buildLinks(city, trip, cfg).find((l) => l.name === '익스피디아');
+  assert.equal(on.affiliate, true);
+  assert.ok(on.url.includes('tpid=TEST123'));
+  assert.ok(on.url.includes('clickref=tteonaldon'));
+  assert.equal(relFor(on), 'sponsored nofollow noopener');
 });
 
 t('T28b 꺼진 머천트(호텔스닷컴) = 일반 링크 · 제휴 표시 없음 · 준비 중 문구', () => {
