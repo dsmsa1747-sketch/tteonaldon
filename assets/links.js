@@ -21,12 +21,14 @@ export function addDays(dateStr, n) {
   return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
 }
 
-/** 링크프라이스 딥링크. 꺼져 있으면 원본 URL 그대로. */
+/** 링크프라이스 딥링크. 그 머천트가 꺼져 있으면 원본 URL 그대로. */
 export function linkprice(targetUrl, merchantKey, cfg = AFFILIATE) {
   const lp = cfg.linkprice;
   const m = lp?.merchants?.[merchantKey];
-  if (!lp?.enabled || !lp.affiliateId || !m) return targetUrl;
-  const q = `m=${encodeURIComponent(m)}&a=${encodeURIComponent(lp.affiliateId)}&l=9999&l_cd1=3&l_cd2=0&tu=${encodeURIComponent(targetUrl)}`;
+  if (!m?.enabled || !m.code || !lp.affiliateId) return targetUrl;
+  // ponytail: l·l_cd1·l_cd2 는 오라이몰 발급 링크에서 역산한 값이라 이 매체에서도 같은지 미확인.
+  // 링크프라이스 「링크생성」 화면의 실제 발급 형식을 확인하면 이 한 줄만 고치면 된다.
+  const q = `m=${encodeURIComponent(m.code)}&a=${encodeURIComponent(lp.affiliateId)}&l=9999&l_cd1=3&l_cd2=0&tu=${encodeURIComponent(targetUrl)}`;
   return `${lp.base}?${q}`;
 }
 
@@ -48,7 +50,10 @@ export function buildLinks(city, trip, cfg = AFFILIATE) {
   const out = [];
   const push = (group, name, url, merchantKey, note) => {
     const wrapped = merchantKey ? linkprice(url, merchantKey, cfg) : url;
-    out.push({ group, name, url: wrapped, affiliate: wrapped !== url, note });
+    const affiliate = wrapped !== url;
+    // 꺼진 머천트는 일반 링크로 남기고, 설정에 적어 둔 안내 문구를 그대로 쓴다.
+    const off = !affiliate && merchantKey ? cfg.linkprice?.merchants?.[merchantKey]?.note : undefined;
+    out.push({ group, name, url: wrapped, affiliate, note: note ?? off });
   };
 
   // 항공권 — 제휴 없음(스카이스캐너는 Impact 경유 승인 필요). 구글 항공편은 제휴 프로그램이 없다.

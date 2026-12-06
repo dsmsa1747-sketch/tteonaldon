@@ -24,9 +24,17 @@ for (const city of cities.slice(0, n)) {
   for (const l of links) {
     let code = 'ERR';
     let finalLen = 0;
+    // 제휴 링크(click.linkprice.com)는 절대 요청하지 않는다 — 무효 클릭이 된다.
+    // 감싸기 전 목적지(tu=)만 확인한다.
+    const probe = l.affiliate ? decodeURIComponent((/[?&]tu=([^&]+)/.exec(l.url) || [, ''])[1]) : l.url;
+    if (!probe) {
+      rows.push([city.ko, l.group, l.name, 'SKIP:제휴링크', '0', l.url]);
+      console.log(`SKIP     ${city.ko} ${l.group} ${l.name} (제휴 링크 — 클릭하지 않음)`);
+      continue;
+    }
     try {
       const ctl = AbortSignal.timeout(20000);
-      const res = await fetch(l.url, { redirect: 'follow', headers: { 'User-Agent': UA }, signal: ctl });
+      const res = await fetch(probe, { redirect: 'follow', headers: { 'User-Agent': UA }, signal: ctl });
       code = String(res.status);
       finalLen = (res.url || '').length;
     } catch (e) {

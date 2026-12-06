@@ -26,6 +26,12 @@ const C = {
 };
 const city = { id: 'tokyo', ko: '도쿄', searchText: 'Tokyo', airport: 'NRT' };
 
+/* 제휴로 감싼 링크는 실제 목적지가 tu= 안에 들어간다. 목적지 쪽을 검사할 때 쓴다. */
+const targetOf = (url) => {
+  const m = /[?&]tu=([^&]+)/.exec(url);
+  return m ? decodeURIComponent(m[1]) : url;
+};
+
 console.log('— 계산 —');
 
 t('T01 일수 = 박수+1', () => assert.equal(days(3), 4));
@@ -157,40 +163,70 @@ t('T26 날짜 더하기(월 넘김)', () => {
 t('T27 링크 8개 생성 · 도시·날짜·인원이 들어간다', () => {
   const links = buildLinks(city, { checkIn: '2026-12-20', nights: 3, people: 2, rooms: 1 });
   assert.equal(links.length, 8);
-  const agoda = links.find((l) => l.name === '아고다');
-  assert.ok(agoda.url.includes('textToSearch=Tokyo'));
-  assert.ok(agoda.url.includes('checkIn=2026-12-20'));
-  assert.ok(agoda.url.includes('los=3'));
-  assert.ok(agoda.url.includes('adults=2'));
+  const agoda = targetOf(links.find((l) => l.name === '아고다').url);
+  assert.ok(agoda.includes('textToSearch=Tokyo'));
+  assert.ok(agoda.includes('checkIn=2026-12-20'));
+  assert.ok(agoda.includes('los=3'));
+  assert.ok(agoda.includes('adults=2'));
   const booking = links.find((l) => l.name === '부킹닷컴');
   assert.ok(booking.url.includes('checkin=2026-12-20'));
   assert.ok(booking.url.includes('checkout=2026-12-23'));
 });
 
-t('T28 제휴 꺼짐(기본) = 제휴 파라미터 0개 · sponsored 아님', () => {
-  assert.equal(anyAffiliateOn(AFFILIATE), false);
+t('T28 현재 설정 = 아고다·마이리얼트립만 제휴 · 매체코드 A100711227', () => {
+  assert.equal(anyAffiliateOn(AFFILIATE), true);
+  assert.equal(AFFILIATE.linkprice.affiliateId, 'A100711227');
   const links = buildLinks(city, { checkIn: '2026-12-20', nights: 3, people: 2, rooms: 1 });
+  const aff = links.filter((l) => l.affiliate);
+  assert.deepEqual(aff.map((l) => l.name).sort(), ['마이리얼트립', '아고다']);
+  const agoda = aff.find((l) => l.name === '아고다');
+  assert.ok(agoda.url.startsWith('https://click.linkprice.com/click.php?m=agoda&a=A100711227'));
+  assert.ok(agoda.url.includes('tu=https%3A%2F%2Fwww.agoda.com'));
+  assert.equal(relFor(agoda), 'sponsored nofollow noopener');
+  const mrt = aff.find((l) => l.name === '마이리얼트립');
+  assert.ok(mrt.url.startsWith('https://click.linkprice.com/click.php?m=myrealtrip&a=A100711227'));
+  // 오라이몰 매체코드가 섞여 들어가지 않는다
+  assert.ok(links.every((l) => !l.url.includes('A100705491')));
+});
+
+t('T28b 꺼진 머천트(호텔스닷컴) = 일반 링크 · 제휴 표시 없음 · 준비 중 문구', () => {
+  const links = buildLinks(city, { checkIn: '2026-12-20', nights: 3, people: 2, rooms: 1 });
+  const h = links.find((l) => l.name === '호텔스닷컴');
+  assert.equal(h.affiliate, false);
+  assert.ok(!h.url.includes('linkprice'));
+  assert.ok(h.url.startsWith('https://kr.hotels.com/'));
+  assert.equal(relFor(h), 'nofollow noopener');
+  assert.match(h.note, /제휴 준비 중/);
+});
+
+t('T28c 머천트별로 따로 끈다 — 아고다만 끄면 마이리얼트립은 그대로', () => {
+  const cfg = JSON.parse(JSON.stringify(AFFILIATE));
+  cfg.linkprice.merchants.agoda.enabled = false;
+  const links = buildLinks(city, { checkIn: '2026-12-20', nights: 3, people: 2, rooms: 1 }, cfg);
+  assert.deepEqual(links.filter((l) => l.affiliate).map((l) => l.name), ['마이리얼트립']);
+  assert.equal(anyAffiliateOn(cfg), true);
+});
+
+t('T29 전부 끄면 제휴 0개 · 고지는 준비 중으로 돌아간다', () => {
+  const off = JSON.parse(JSON.stringify(AFFILIATE));
+  for (const m of Object.values(off.linkprice.merchants)) m.enabled = false;
+  assert.equal(anyAffiliateOn(off), false);
+  const links = buildLinks(city, { checkIn: '2026-12-20', nights: 3, people: 2, rooms: 1 }, off);
   assert.equal(links.filter((l) => l.affiliate).length, 0);
   assert.ok(links.every((l) => !l.url.includes('linkprice')));
   assert.ok(links.every((l) => relFor(l) === 'nofollow noopener'));
 });
 
-t('T29 제휴 켜면 전 숙소·투어 링크에 한 번에 붙는다', () => {
-  const on = JSON.parse(JSON.stringify(AFFILIATE));
-  on.linkprice.enabled = true;
-  const links = buildLinks(city, { checkIn: '2026-12-20', nights: 3, people: 2, rooms: 1 }, on);
-  const aff = links.filter((l) => l.affiliate);
-  assert.deepEqual(aff.map((l) => l.name).sort(), ['마이리얼트립', '아고다', '호텔스닷컴']);
-  const agoda = aff.find((l) => l.name === '아고다');
-  assert.ok(agoda.url.startsWith('https://click.linkprice.com/click.php?m=agoda&a=A100705491'));
-  assert.ok(agoda.url.includes('tu=https%3A%2F%2Fwww.agoda.com'));
-  assert.equal(relFor(agoda), 'sponsored nofollow noopener');
+t('T29b 매체코드가 비면 켜 둔 머천트도 붙지 않는다', () => {
+  const noId = JSON.parse(JSON.stringify(AFFILIATE));
+  noId.linkprice.affiliateId = '';
+  assert.equal(anyAffiliateOn(noId), false);
+  assert.equal(linkprice('https://x.test/a', 'agoda', noId), 'https://x.test/a');
 });
 
 t('T30 머천트 코드가 없으면 원본 링크 그대로', () => {
-  const on = JSON.parse(JSON.stringify(AFFILIATE));
-  on.linkprice.enabled = true;
-  assert.equal(linkprice('https://x.test/a', 'nosuch', on), 'https://x.test/a');
+  assert.equal(linkprice('https://x.test/a', 'nosuch', AFFILIATE), 'https://x.test/a');
+  assert.equal(linkprice('https://x.test/a', 'yanolja', AFFILIATE), 'https://x.test/a'); // 미사용 = 꺼짐
 });
 
 t('T31 0박(당일치기)도 링크가 만들어진다', () => {
@@ -206,9 +242,9 @@ t('T32 필수값 빠지면 던진다', () => {
 
 t('T33 도시명·검색어가 URL 인코딩된다', () => {
   const links = buildLinks(city, { checkIn: '2026-12-20', nights: 1, people: 1, rooms: 1 });
-  const mrt = links.find((l) => l.name === '마이리얼트립');
-  assert.ok(mrt.url.includes('q=%EB%8F%84%EC%BF%84')); // '도쿄'
-  assert.ok(!mrt.url.includes('도쿄'));
+  const mrt = targetOf(links.find((l) => l.name === '마이리얼트립').url);
+  assert.ok(mrt.includes('q=%EB%8F%84%EC%BF%84')); // '도쿄'
+  assert.ok(!mrt.includes('도쿄'));
 });
 
 console.log(`\n통과 ${pass} · 실패 ${fails.length}`);

@@ -21,7 +21,7 @@ if (box) {
           .map(
             (l) =>
               `<a class="btn" href="${l.url}" target="_blank" rel="${relFor(l)}">${l.name}${
-                l.affiliate ? '<span class="tag">제휴</span>' : ''
+                l.affiliate ? '<span class="tag">제휴</span>' : l.note ? `<span class="tag">${l.note}</span>` : ''
               }</a>`,
           )
           .join('')}</div></div>`,

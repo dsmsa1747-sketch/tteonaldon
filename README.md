@@ -12,9 +12,11 @@
 - **개인정보를 수집하지 않습니다.** 입력 금액·메모·체크 표시는 브라우저 localStorage 에만 저장되고
   서버로 전송되지 않습니다. 회원가입·로그인·추적 스크립트가 없습니다.
 - **예약을 중개하지 않습니다.** 가격·결제·취소·환불은 각 예약 사이트의 조건을 따릅니다.
-- **제휴는 현재 전부 꺼져 있습니다.** 링크에 제휴 코드가 붙어 있지 않고 운영자는 수수료를 받지
-  않습니다(`config.js` 의 모든 `enabled: false`). 제휴가 켜지면 링크에 「제휴」 표시와
-  `rel="sponsored nofollow"` 가 붙고 고지 문구가 바뀝니다.
+- **제휴는 머천트별로 따로 켭니다.** 지금 켜진 곳은 **아고다·마이리얼트립** 두 곳이고(링크프라이스
+  매체코드 `A100711227`), 그 링크에만 「제휴」 표시와 `rel="sponsored nofollow"` 가 붙습니다.
+  호텔스닷컴은 승인 전이라 꺼져 있고 제휴 코드 없는 일반 링크로 나갑니다. 켬/끔은
+  `config.js` 의 `linkprice.merchants` 한 곳에서 고칩니다. 제휴 여부는 보여 주는 가격에
+  영향을 주지 않습니다.
 
 ## 구성
 
@@ -30,8 +32,9 @@
 ## 점검
 
 ```
-node test/test_calc.mjs        # 계산·링크 단위 시험 33개
+node test/test_calc.mjs        # 계산·링크 단위 시험 36개
 node tools/check_html.mjs      # 내부 링크·중복 id·죽은 앵커·도메인 자리값
+python tools/aff_check.py [주소]  # 버튼의 href·rel·제휴 표시·고지 문구 실측(링크는 누르지 않음)
 node tools/build_pages.mjs     # 도시 페이지·about·sitemap.xml·robots.txt 재생성
 ```
 
